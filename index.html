@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<title>سیگنال طلا · جهت ۱۵ دقیقهٔ اول نیویورک</title>
+<style>
+  :root{--bg:#101827;--card:#182236;--line:#26334d;--txt:#e8eefc;--mut:#93a1bd;--buy:#22c55e;--sell:#ef4444;--acc:#f5b942}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.8}
+  main{max-width:560px;margin:0 auto;padding:16px}
+  h1{font-size:19px;margin:6px 0 2px}
+  .sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:14px;color:var(--mut);margin:0 0 8px;font-weight:600}
+  .big{font-size:26px;font-weight:700;margin:2px 0}
+  .buy{color:var(--buy)}.sell{color:var(--sell)}.wait{color:var(--acc)}
+  .mut{color:var(--mut)}
+  .lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .lv div{background:#0f1a2d;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+  .lv b{display:block;font-size:17px;direction:ltr}
+  .lv span{font-size:12px;color:var(--mut)}
+  ol{margin:6px 18px 0 0;padding:0;font-size:14px}
+  button{background:var(--acc);color:#1a1300;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;margin-left:6px}
+  button.sec{background:#26334d;color:var(--txt)}
+  button:disabled{opacity:.5}
+  ul{list-style:none;margin:0;padding:0}
+  li.h{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+  li.h:first-child{border-top:0}
+  .ltr{direction:ltr;unicode-bidi:embed}
+  .warn{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <h1>سیگنال طلا · جهت ۱۵ دقیقهٔ اول نیویورک</h1>
+  <div class="sub">هر روز کاری یک سیگنال خرید یا فروش، ساعت ۸:۴۵ نیویورک</div>
+
+  <div class="card">
+    <h2>وضعیت امروز</h2>
+    <div id="state" class="big wait">در حال بارگذاری…</div>
+    <div id="note" class="mut"></div>
+    <div id="levels" class="lv" hidden>
+      <div><b id="lvEntry"></b><span>ورود</span></div>
+      <div><b id="lvSl"></b><span>حد ضرر</span></div>
+      <div><b id="lvTp"></b><span id="tpl">هدف</span></div>
+    </div>
+    <div id="how" class="mut" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>اعلان روی گوشی</h2>
+    <button id="btnSub">فعال‌کردن اعلان‌ها</button><button id="btnTest" class="sec" disabled>اعلان آزمایشی</button>
+    <div id="pmsg" class="mut" style="margin-top:8px;font-size:13px"></div>
+  </div>
+
+  <div class="card">
+    <h2>روش کار</h2>
+    <ol>
+      <li>۱۵ دقیقهٔ اول ساعت ۸:۳۰ نیویورک را نگاه می‌کنیم (زمان اعلام آمار اقتصادی آمریکا). زمستان ۱۷:۰۰ تا ۱۷:۱۵ تهران، تابستان ۱۶:۰۰ تا ۱۶:۱۵.</li>
+      <li>اگر این ۱۵ دقیقه بالا بسته شد، خرید؛ اگر پایین بسته شد، فروش.</li>
+      <li>حد ضرر سمت دیگر همان رنج ۱۵ دقیقه‌ای، هدف ۲ برابر ریسک.</li>
+      <li>اگر ۶ ساعت به هدف یا حد ضرر نرسید، معامله را ببند. حداکثر یک معامله در روز.</li>
+      <li>حجم را طوری بگیر که اگر حد ضرر خورد، حداکثر ۰٫۵ تا ۱٪ حساب برود.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>نتیجهٔ سیگنال‌های ثبت‌شده <span id="stats" class="mut"></span></h2>
+    <ul id="hist"><li class="mut">هنوز سیگنالی ثبت نشده است.</li></ul>
+  </div>
+
+  <div class="warn">
+    این برنامه تضمین سود نمی‌دهد. بک‌تست ۶ اوت تا ۱۹ دسامبر ۲۰۲۶ روی ۸۴ معامله حدود +۱۶ برابر ریسک بود (خرید و فروش هر دو مثبت)، ولی نمونه کوچک است و در بازار صعودی تقریباً بدون سود بود. فقط روی حساب آزمایشی و با ریسک کم استفاده کن.
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x) => Number(x).toFixed(2);
+const tz = { timeZone: 'Asia/Tehran' };
+const tFa = (ms) => new Date(ms).toLocaleTimeString('fa-IR', Object.assign({ hour: '2-digit', minute: '2-digit' }, tz));
+const dtFa = (ms) => new Date(ms).toLocaleString('fa-IR', Object.assign({ weekday: 'long', hour: '2-digit', minute: '2-digit' }, tz));
+
+async function refresh() {
+  try {
+    const s = await (await fetch('/api/status', { cache: 'no-store' })).json();
+    const t = s.today;
+    $('levels').hidden = !t; $('how').hidden = !t;
+    if (t) {
+      $('state').className = 'big ' + (t.dir === 'BUY' ? 'buy' : 'sell');
+      $('state').textContent = (t.dir === 'BUY' ? '🟢 خرید' : '🔴 فروش') + ' طلا';
+      $('note').textContent = 'سیگنال امروز · ' + tFa(t.time) + ' به وقت تهران' + (t.result ? ' · نتیجه: ' + resFa(t) : ' · باز');
+      $('lvEntry').textContent = fmt(t.entry); $('lvSl').textContent = fmt(t.sl); $('lvTp').textContent = fmt(t.tp);
+      $('tpl').textContent = 'هدف (' + t.rr + 'R)';
+      $('how').textContent = 'کل حجم را با همین حد ضرر و هدف ببند. اگر تا ۶ ساعت بعد به هدف نرسید، با قیمت بازار ببند.';
+    } else if (s.drive && s.drive.detail) {
+      $('state').className = 'big wait';
+      $('state').textContent = s.drive.ok ? 'بررسی شد' : 'امروز سیگنالی نیست';
+      $('note').textContent = s.drive.detail;
+    } else {
+      $('state').className = 'big wait';
+      $('state').textContent = 'منتظر ۸:۴۵ نیویورک';
+      $('note').textContent = s.nextCheck ? 'بررسی بعدی: ' + dtFa(s.nextCheck) + ' به وقت تهران' : '';
+    }
+    const st = s.stats || {};
+    $('stats').textContent = '(' + (st.wins || 0) + ' هدف / ' + (st.losses || 0) + ' استاپ · جمع ' + (st.totalR || 0) + 'R)';
+    if (s.history && s.history.length) {
+      $('hist').innerHTML = s.history.map((h) =>
+        `<li class="h"><span class="${h.dir === 'BUY' ? 'buy' : 'sell'}">${h.dir === 'BUY' ? 'خرید' : 'فروش'}</span><span class="ltr">${fmt(h.entry)} / SL ${fmt(h.sl)} / TP ${fmt(h.tp)}</span><span class="mut">${esc(resFa(h))} · ${esc(new Date(h.time).toLocaleDateString('fa-IR', tz))}</span></li>`
+      ).join('');
+    }
+  } catch (e) {
+    $('note').textContent = 'ارتباط با سرور برقرار نشد.';
+  }
+}
+function resFa(h) {
+  return h.result === 'TP' ? '✅ هدف' : h.result === 'SL' ? '❌ استاپ' : h.result === 'TIME' ? '⏱ بسته با زمان (' + (h.r > 0 ? '+' : '') + h.r + 'R)' : '⏳ باز';
+}
+
+// ---------- Push ----------
+function b64ToU8(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map((ch) => ch.charCodeAt(0)));
+}
+let swReg = null, subscription = null;
+const msg = (t) => { $('pmsg').textContent = t; };
+async function initPush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    msg('مرورگر شما از اعلان Push پشتیبانی نمی‌کند. (در آیفون باید برنامه به صفحهٔ اصلی اضافه شود.)');
+    $('btnSub').disabled = true; return;
+  }
+  swReg = await navigator.serviceWorker.register('/sw.js');
+  subscription = await swReg.pushManager.getSubscription();
+  paint();
+}
+function paint() { $('btnSub').textContent = subscription ? 'غیرفعال‌کردن اعلان‌ها' : 'فعال‌کردن اعلان‌ها'; $('btnTest').disabled = !subscription; }
+$('btnSub').onclick = async () => {
+  try {
+    if (subscription) {
+      await fetch('/api/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: subscription.endpoint }) });
+      await subscription.unsubscribe(); subscription = null; paint(); msg('اعلان‌ها غیرفعال شد.'); return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { msg('اجازهٔ اعلان داده نشد. از تنظیمات مرورگر آن را فعال کن.'); return; }
+    const { key } = await (await fetch('/api/vapid-public-key')).json();
+    subscription = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
+    const r = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(subscription) });
+    if (!r.ok) throw new Error('ثبت اشتراک روی سرور ناموفق بود');
+    paint(); msg('اعلان‌ها فعال شد. با دکمهٔ آزمایشی بررسی کن.');
+  } catch (e) { msg('خطا: ' + e.message); }
+};
+$('btnTest').onclick = async () => {
+  if (!subscription) return;
+  const r = await fetch('/api/test-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: subscription.endpoint }) });
+  msg(r.ok ? 'اعلان آزمایشی ارسال شد.' : 'ارسال ناموفق بود؛ اعلان‌ها را خاموش و دوباره روشن کن.');
+};
+refresh(); setInterval(refresh, 15000); initPush();
+</script>
+</body>
+</html>
