@@ -53,7 +53,7 @@
 
   <div class="card">
     <h2>اعلان روی گوشی</h2>
-    <button id="btnSub">فعال‌کردن اعلان‌ها</button><button id="btnTest" class="sec" disabled>اعلان آزمایشی</button>
+    <button id="btnSub">فعال‌کردن اعلان‌ها</button><button id="btnTest" class="sec" disabled>اعلان آزمایشی</button> <button id="btnPrice" class="sec">تست اتصال قیمت</button>
     <div id="pmsg" class="mut" style="margin-top:8px;font-size:13px"></div>
   </div>
 
@@ -153,6 +153,15 @@ $('btnSub').onclick = async () => {
     if (!r.ok) throw new Error('ثبت اشتراک روی سرور ناموفق بود');
     paint(); msg('اعلان‌ها فعال شد. با دکمهٔ آزمایشی بررسی کن.');
   } catch (e) { msg('خطا: ' + e.message); }
+};
+$('btnPrice').onclick = async () => {
+  $('pmsg').textContent = 'در حال تست اتصال قیمت…';
+  try {
+    const r = await (await fetch('/api/price-test')).json();
+    $('pmsg').textContent = r.ok
+      ? '✅ قیمت دریافت شد: ' + Number(r.close).toFixed(2) + ' (آخرین کندل ' + r.ageMinutes + ' دقیقه پیش)'
+      : '❌ ' + r.error + ' (طول کلید: ' + r.keyLength + ')';
+  } catch (e) { $('pmsg').textContent = '❌ سرور جواب نداد؛ چند ثانیه بعد دوباره امتحان کن.'; }
 };
 $('btnTest').onclick = async () => {
   if (!subscription) return;

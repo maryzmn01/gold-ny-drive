@@ -9,7 +9,8 @@ const push = require('./push');
 
 const PORT = process.env.PORT || 3000;
 const DEMO = process.env.DEMO === '1';
-const API_KEY = process.env.TWELVEDATA_KEY || '';
+// فاصله، خط جدید یا گیومهٔ اضافه که موقع کپی‌کردن کلید وارد شده حذف می‌شود
+const API_KEY = (process.env.TWELVEDATA_KEY || '').trim().replace(/^["']+|["']+$/g, '').trim();
 const SYMBOL = process.env.SYMBOL || 'XAU/USD';
 const Q5 = 5 * 60 * 1000;
 const TTL_MS = 6 * 3600 * 1000;         // اگر ۶ ساعت به هدف/حد ضرر نرسید، با قیمت بازار بسته حساب می‌شود (مثل بک‌تست)
@@ -182,6 +183,25 @@ app.post('/api/test-push', async (req, res) => {
   if (!mine.subscriptions.length) return res.status(404).json({ ok: false, error: 'اشتراک یافت نشد؛ دوباره فعال کن' });
   const r = await push.broadcast(mine, { title: 'اعلان آزمایشی ✅', body: 'اعلان‌ها روی این دستگاه درست کار می‌کند.', tag: 'test', url: '/' });
   res.json({ ok: r.sent > 0 });
+});
+
+// تست اتصال به منبع قیمت (هر ۶۰ ثانیه حداکثر یک درخواست واقعی؛ کلید هیچ‌وقت نمایش داده نمی‌شود)
+let priceTest = { at: 0, body: null };
+app.get('/api/price-test', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const now = Date.now();
+  if (priceTest.body && now - priceTest.at < 60000) return res.json(priceTest.body);
+  let body;
+  try {
+    const m5 = await fetchClosedCandles({ interval: '5min', size: 3, symbol: SYMBOL, apiKey: API_KEY, demo: DEMO, now });
+    if (!m5.length) throw new Error('کندلی دریافت نشد');
+    const last = m5[m5.length - 1];
+    body = { ok: true, keyLength: API_KEY.length, lastCandleUtc: new Date(last.t).toISOString(), close: last.close, ageMinutes: Math.round((now - last.t) / 60000) };
+  } catch (e) {
+    body = { ok: false, keyLength: API_KEY.length, error: e.message };
+  }
+  priceTest = { at: now, body };
+  res.json(body);
 });
 
 app.get('/healthz', (req, res) => res.send('ok'));

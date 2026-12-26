@@ -8,8 +8,10 @@ async function fetchTwelveData(symbol, interval, size, apiKey) {
     symbol, interval, outputsize: String(size), order: 'ASC', timezone: 'UTC', apikey: apiKey,
   });
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`خطای HTTP ${res.status} از منبع قیمت`);
-  const j = await res.json();
+  let j = null;
+  try { j = await res.json(); } catch { /* پاسخ JSON نبود */ }
+  if (!res.ok) throw new Error(`خطای HTTP ${res.status} از منبع قیمت` + (j && j.message ? ` — ${String(j.message).replace(/apikey=\S+/gi, 'apikey=***').slice(0, 160)}` : ''));
+  if (!j) throw new Error('پاسخ نامعتبر از منبع قیمت');
   if (j.status === 'error' || !Array.isArray(j.values)) {
     throw new Error(`منبع قیمت: ${j.message || 'پاسخ نامعتبر'}`);
   }

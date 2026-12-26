@@ -7,7 +7,7 @@ let ready = false;
 function init(state, save) {
   let keys = null;
   if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-    keys = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+    keys = { publicKey: process.env.VAPID_PUBLIC_KEY.trim(), privateKey: process.env.VAPID_PRIVATE_KEY.trim() };
   } else {
     if (!state.vapid) {
       state.vapid = webpush.generateVAPIDKeys();
@@ -16,7 +16,7 @@ function init(state, save) {
     }
     keys = state.vapid;
   }
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', keys.publicKey, keys.privateKey);
+  webpush.setVapidDetails((process.env.VAPID_SUBJECT || 'mailto:admin@example.com').trim(), keys.publicKey, keys.privateKey);
   ready = true;
   return keys.publicKey;
 }
